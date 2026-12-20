@@ -3,6 +3,7 @@ package com.todolist.Todolist_BE.models;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -61,6 +62,8 @@ public class RecurrenceRule extends BaseEntity {
     @Enumerated(EnumType.STRING) 
     private TimeSlotEnum timeSlot;
     
+    @Column(name = "scheduled_time")
+    private LocalTime scheduledTime; // giờ cụ thể mỗi lần lặp, vd 09:00 (null = chỉ có buổi hoặc cả ngày)
 
     // --- quy tắc lặp ---
     @Enumerated(EnumType.STRING) 

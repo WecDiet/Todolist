@@ -40,7 +40,7 @@ public class User extends BaseEntity {
     @Column(name = "phone_number", length = 45, unique = true)
     private String phoneNumber;
     
-    @Column(name = "username", length = 64, nullable = false)
+    @Column(name = "username", length = 64, nullable = false, unique = true)
     private String username;
 
     @Column(name = "password", length = 255, nullable = false)

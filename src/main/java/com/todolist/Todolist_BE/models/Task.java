@@ -2,6 +2,7 @@ package com.todolist.Todolist_BE.models;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -82,6 +83,9 @@ public class Task extends BaseEntity {
 
     private Instant dueDate;
     private LocalDate scheduledDate;               // ngày dự định làm (null = chưa xếp lịch)
+
+    @Column(name = "scheduled_time")
+    private LocalTime scheduledTime;               // giờ cụ thể, vd 09:00 (null = chỉ biết buổi hoặc cả ngày)
 
     private Instant completedAt;
     private Double position;          // kéo thả: dùng số thực để chèn giữa 2 task
