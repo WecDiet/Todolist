@@ -1,4 +1,4 @@
-package com.todolist.Todolist_BE.configurations;
+package com.todolist.Todolist_BE.configurations.Swagger;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
