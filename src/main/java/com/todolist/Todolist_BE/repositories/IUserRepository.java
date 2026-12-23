@@ -17,6 +17,12 @@ public interface IUserRepository extends JpaRepository<User, UUID> {
     @Query("select u from User u where u.username = :username")
     Optional<User> findByUsername(@Param("username") String userName);
 
+    boolean existsByUsername(String username);
+
+    boolean existsByPhoneNumber(String phoneNumber);
+
+    boolean existsByEmail(String email);
+
     
     // /** username không unique nên trả về danh sách, người gọi lấy phần tử đầu. */
     // @Query("select u from User u where u.username = :username order by u.createdAt asc")

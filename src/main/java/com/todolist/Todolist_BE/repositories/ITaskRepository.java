@@ -168,4 +168,67 @@ public interface ITaskRepository extends JpaRepository<Task, UUID> , JpaSpecific
               and status = 'TODO' and deleted_at is null
             """, nativeQuery = true)
     int purgeFutureTasks(@Param("ruleId") UUID ruleId, @Param("today") LocalDate today);
+
+
+
+    /**
+    * Các truy vấn đếm phục vụ thống kê. Khoảng thời gian là nửa mở [from, to).
+    * Task đã xóa mềm tự bị loại nhờ @SQLRestriction trên entity Task.
+    */
+
+    /** Số task NGƯỜI DÙNG tạo trong khoảng. Bỏ qua task do rule lặp sinh ra trước 14 ngày, nếu không số "đã tạo" bị phình. */
+    @Query("""
+            select count(t) from Task t
+            where t.user.id = :userId
+              and t.recurrenceRule is null
+              and t.createdAt >= :from and t.createdAt < :to
+            """)
+    long countCreated(@Param("userId") UUID userId,
+                      @Param("from") Instant from,
+                      @Param("to") Instant to);
+
+    /** Số task hoàn thành trong khoảng (tính theo completedAt, không phải ngày tạo hay ngày dự định). */
+    @Query("""
+            select count(t) from Task t
+            where t.user.id = :userId
+              and t.completedAt >= :from and t.completedAt < :to
+            """)
+    long countCompleted(@Param("userId") UUID userId,
+                        @Param("from") Instant from,
+                        @Param("to") Instant to);
+
+    /** Mỗi dòng: [PriorityEnum, Long]. */
+    @Query("""
+            select t.priority, count(t) from Task t
+            where t.user.id = :userId
+              and t.completedAt >= :from and t.completedAt < :to
+            group by t.priority
+            """)
+    List<Object[]> completedByPriority(@Param("userId") UUID userId,
+                                       @Param("from") Instant from,
+                                       @Param("to") Instant to);
+
+    /** Mỗi dòng: [TimeSlotEnum, Long]. Task không có buổi thì bỏ qua. */
+    @Query("""
+            select t.timeSlot, count(t) from Task t
+            where t.user.id = :userId
+              and t.timeSlot is not null
+              and t.completedAt >= :from and t.completedAt < :to
+            group by t.timeSlot
+            """)
+    List<Object[]> completedBySlot(@Param("userId") UUID userId,
+                                   @Param("from") Instant from,
+                                   @Param("to") Instant to);
+
+    /**
+     * Tồn kho: số task đã quá hạn tính đến cuối ngày mà vẫn chưa xong.
+     * Khác với created/completed (dòng chảy), không được cộng dồn qua nhiều ngày.
+     */
+    @Query("""
+            select count(t) from Task t
+            where t.user.id = :userId
+              and t.status <> com.todolist.Todolist_BE.enums.TaskEnum.DONE
+              and t.dueDate < :endOfDay
+            """)
+    long countOverdue(@Param("userId") UUID userId, @Param("endOfDay") Instant endOfDay);
 }

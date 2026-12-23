@@ -14,6 +14,6 @@ import lombok.Setter;
 @Builder
 public class AuthenticatedUser {
     private final UUID id;
-    private final String email;
+    private final String username;
     private final Collection<? extends GrantedAuthority> authorities;
 }

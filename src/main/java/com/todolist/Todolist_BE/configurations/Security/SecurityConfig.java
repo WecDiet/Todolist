@@ -4,9 +4,13 @@ import java.util.Optional;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.todolist.Todolist_BE.models.User;
 import com.todolist.Todolist_BE.repositories.IUserRepository;
@@ -24,18 +28,22 @@ public class SecurityConfig {
         return login -> {
             String identifier = login == null ? "" : login.trim();
 
-            // 1. Tìm theo username: mọi role đều được phép
-            Optional<User> byUsername = iUserRepository.findByUsername(identifier);
-            if (byUsername.isPresent()) {
-                return byUsername.get();
-            }
-
-            // 2. Tìm theo email: chỉ chấp nhận ROLE_USER
-            return iUserRepository.findByEmail(identifier)
-                    .filter(u -> u.getRole() != null
-                            && "ROLE_USER".equalsIgnoreCase(u.getRole().getName()))
+            // Chỉ có một role nên không cần kiểm tra role: đăng nhập bằng username hoặc email đều được
+            return iUserRepository.findByUsername(identifier)
+                    .or(() -> iUserRepository.findByEmail(identifier))
                     .orElseThrow(() ->
                             new UsernameNotFoundException("User not found: " + identifier));
         };
+    }
+
+
+    @Bean
+    public PasswordEncoder passwordEncoder(){
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
     }
 }

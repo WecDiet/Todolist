@@ -35,6 +35,8 @@ import lombok.Setter;
 @NoArgsConstructor
 @Builder
 public class User extends BaseEntity implements UserDetails{
+
+    public static final String ROLE_USER = "ROLE_USER";
     
     @Column(name = "first_name", length = 45, nullable = false)
     private String firstName;
@@ -60,60 +62,19 @@ public class User extends BaseEntity implements UserDetails{
     @Column(name = "password", length = 255, nullable = false)
     private String password;
 
+    @Column(name = "status")
+    private boolean status;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<Token> tokens = new ArrayList<>();
 
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "role_id", nullable = false)
-    private Role role;
+    @Column(name = "role", length = 64, nullable = false, unique = true)
+    private String role;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "user_direct_permissions",
-        joinColumns = @JoinColumn(name = "user_id"),
-        inverseJoinColumns = @JoinColumn(name = "permission_id")
-    )
-    private Set<Permission> directPermissions = new HashSet<>();
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "user_denied_permissions",
-        joinColumns = @JoinColumn(name = "user_id"),
-        inverseJoinColumns = @JoinColumn(name = "permission_id")
-    )
-    private Set<Permission> deniedPermissions = new HashSet<>();
-
-    @Override
+   @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        Set<GrantedAuthority> authorities = new HashSet<>();
-
-        // Authority theo tên Role (dùng cho @PreAuthorize("hasRole('...')") nếu có nơi nào dùng kiểu đó)
-        if (role != null) {
-            authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getName()));
-
-            // Permission từ Role - đây là phần bị THIẾU hoàn toàn ở bản gốc
-            if (role.getPermissions() != null) {
-                role.getPermissions().forEach(permission ->
-                        authorities.add(new SimpleGrantedAuthority(permission.getName())));
-            }
-        }
-
-        // Permission gán riêng cho User (directPermissions) - override/bổ sung ngoài Role
-        if (directPermissions != null) {
-            directPermissions.forEach(permission ->
-                    authorities.add(new SimpleGrantedAuthority(permission.getName())));
-        }
-
-        // Tự động trừ các quyền nằm trong blacklist — override cả quyền từ Role lẫn directPermissions
-        if (deniedPermissions != null) {
-            Set<String> deniedNames = deniedPermissions.stream()
-                    .map(Permission::getName)
-                    .collect(Collectors.toSet());
-            authorities.removeIf(auth -> deniedNames.contains(auth.getAuthority()));
-        }
-
-        return authorities;
+        return List.of(new SimpleGrantedAuthority(ROLE_USER));
     }
 
     @Override
